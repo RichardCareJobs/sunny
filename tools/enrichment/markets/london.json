@@ -1,0 +1,15 @@
+{
+  "label": "London",
+  "_comment": "Historical market: shares Dublin's reconstructed rules (one classifier ran for both on 25 Aug 2026). Not write-enabled.",
+  "write_enabled": false,
+  "rules_from": "dublin",
+  "country_codes": ["GB"],
+  "bbox": [51.2, -0.6, 51.8, 0.4],
+  "verify_alongside": ["dublin"],
+  "excluded_qualification_status": "unknown_after_enrichment",
+  "overrides": {
+    "ChIJJVPdbWEEdkgRo103QwM1SSg": {"bucket": "KEEP", "rule": "historical_override", "note": "The Shoreditch Pub Crawl (tour agency)"},
+    "ChIJM6PPhaocdkgRaXiSdM05hCY": {"bucket": "KEEP", "rule": "historical_override", "note": "British Beer & Pub Association"},
+    "ChIJydPPflUDdkgROER0k8D6E8U": {"bucket": "REVIEW", "rule": "historical_override", "note": "Rosslyn Coffee Queen Victoria Street"}
+  }
+}

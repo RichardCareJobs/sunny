@@ -1,0 +1,35 @@
+{
+  "label": "Dublin",
+  "_comment": "Historical market: rules reconstructed from the 25 Aug 2026 import so verify-history reproduces it. Not write-enabled. Shared with London via rules_from.",
+  "write_enabled": false,
+  "country_codes": ["IE"],
+  "bbox": [53.1, -6.6, 53.6, -5.9],
+  "verify_alongside": ["london"],
+  "excluded_qualification_status": "unknown_after_enrichment",
+  "lists": {
+    "core_bar": ["pub", "bar", "cocktail bar", "wine bar", "brewery", "brewpub", "gastropub", "sports bar", "irish pub", "beer garden", "tavern", "beer hall", "lounge bar", "bar & grill", "gay bar", "piano bar", "beer bar", "taproom"],
+    "hard_non_pub": ["event venue", "comedy club", "performing arts theater", "market", "beer store", "liquor store", "food court", "catering", "tour agency", "historical landmark", "tourist attraction", "park", "bus stop", "non-profit", "association"],
+    "review_primary": ["restaurant", "cafe", "coffee", "bistro", "brasserie", "diner", "steak house", "hotel", "night club", "live music venue", "club", "guest house", "deli", "tea house", "takeout", "food", "karaoke", "pool hall", "golf", "student housing"]
+  },
+  "rules": [
+    {"name": "primary_bar_category", "bucket": "KEEP", "when": {"primary_in": "@core_bar"}},
+    {"name": "primary_not_a_pub", "bucket": "EXCLUDE", "when": {"primary_contains": "@hard_non_pub"}},
+    {"name": "pub_word_in_name", "bucket": "KEEP", "when": {"name_regex": "\\b(pub|bar|tavern|inn)\\b"}},
+    {"name": "secondary_bar_category", "bucket": "KEEP", "when": {"categories_any": "@core_bar", "not": {"primary_contains": "@review_primary"}}},
+    {"name": "food_or_hotel_with_drink_signal", "bucket": "REVIEW", "when": {"primary_contains": "@review_primary", "any": [{"categories_any": "@core_bar"}, {"alcohol_offerings": true}]}},
+    {"name": "not_a_pub", "bucket": "EXCLUDE", "when": {}}
+  ],
+  "overrides": {
+    "ChIJ1-3WqBYPZ0gRL2CC1Ws21Jg": {"bucket": "EXCLUDE", "rule": "historical_override", "note": "Radical - Luggage Storage Temple Bar Pub"},
+    "ChIJvzWBnpwOZ0gRmB7OeZnIGYg": {"bucket": "EXCLUDE", "rule": "historical_override", "note": "Rural Pub Tours"},
+    "ChIJeSaF58QOZ0gR37Y9MY_fADE": {"bucket": "EXCLUDE", "rule": "historical_override", "note": "Pembroke Wanderers Hockey Club"},
+    "ChIJ9ZqwNVoLZ0gRKBre2G-TrsQ": {"bucket": "KEEP", "rule": "historical_override", "note": "Car Park Bradys Pub Terenure (parking listing)"}
+  },
+  "historical_missing_attributes": {
+    "ChIJ52GxxFoMZ0gRgtRTWxvvOTA": ["outdoor_seating"],
+    "ChIJ76AaS38NZ0gRyPZrN5_6FvQ": ["*"],
+    "ChIJ8ycFoS4MZ0gRgQlPeN5HAvQ": ["*"],
+    "ChIJFYr86CcMZ0gRV0f-OELulf8": ["*"],
+    "ChIJk1QxyOcOZ0gRM1QTHKji1fQ": ["*"]
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "label": "Newcastle NSW",
+  "_comment": "Fletcher/Cameron Park to Stockton, south to Swansea, west to Toronto. Rules agreed Nov 2026: Australian pubs are often 'Hotel' listings, and licensed clubs (bowls, RSL, leagues, workers, surf) are in scope. First matching rule wins; overrides (by place_id) win over rules.",
+  "write_enabled": true,
+  "country_codes": ["AU"],
+  "bbox": [-33.2, 151.5, -32.8, 151.85],
+  "excluded_qualification_status": "rejected_not_eligible",
+  "lists": {
+    "pub_bar": ["pub", "bar", "cocktail bar", "wine bar", "brewery", "brewpub", "beer garden", "sports bar", "gastropub", "tavern"],
+    "near_bar": ["live music bar", "bar & grill", "karaoke bar", "irish pub", "hotel bar", "beer hall", "lounge bar", "taproom", "gay bar"],
+    "not_bar": ["espresso bar", "eyebrow bar", "juice bar", "oxygen cocktail spot", "salad bar", "nail bar", "lash bar", "snack bar"],
+    "primary_review_even_with_bar": ["liquor store", "bottle shop", "beer store", "wine store", "motel", "wedding service"],
+    "bowls_rsl_categories": ["lawn bowls club", "bowling club", "rsl club"],
+    "club_categories": ["lawn bowls club", "bowling club", "rsl club", "leagues club", "workers' club", "social club", "club", "sports club", "golf club", "yacht club", "surf lifesaving club", "rugby club", "soccer club", "tennis club", "sailing club", "country club"],
+    "club_bistro_targets": ["lawn bowls club", "bowling club", "rsl club", "leagues club", "workers' club", "social club", "club", "sports club", "golf club", "yacht club", "surf lifesaving club", "sailing club", "country club", "public golf course", "golf course"],
+    "non_venue_org": ["bus stop", "bottle & can redemption center", "recycling center", "non-profit organization", "veterans center", "association / organization"],
+    "bar_food_category_substrings": ["bar", "bistro", "restaurant", "cafe", "function room", "event venue", "wedding venue", "pub", "banquet"],
+    "bar_food_tags": ["bistro", "schooners", "schooner", "pokies", "tab", "bar", "cold beer", "beer", "beers", "schnitzel", "chicken schnitzel", "schnitzels", "raffles", "beer garden", "happy hour", "drinks", "cocktails", "meals", "meat raffle", "bingo", "keno", "friendly bar staff", "craft beers", "beer selection", "wine list", "pub", "old pub", "pub food", "live music", "trivia"],
+    "alcohol_tags": ["cocktails", "beer", "beers", "cold beer", "craft beers", "beer selection", "wine list", "wine selection", "happy hour", "pub", "schooners", "pokies", "friendly bar staff"],
+    "publike_tags": ["beer garden", "pub food", "schooners", "schooner", "tab", "pokies", "bistro", "live music", "pub", "old pub", "cold beer", "beer", "schnitzel", "chicken schnitzel", "raffles", "keno", "trivia", "cocktails", "beer selection", "friendly bar staff", "happy hour"],
+    "accommodation_tags": ["rooms", "room", "clean room", "check-in", "check in", "breakfast", "pool", "parking", "comfy bed", "comfortable bed", "comfortable beds", "modern rooms", "spacious rooms", "quiet rooms", "clean bathroom", "clean rooms", "balcony room", "bathroom", "bed", "beds", "shower", "reception", "shared bathrooms"],
+    "accommodation": ["motel", "serviced accommodation", "serviced apartment", "holiday apartment", "holiday apartment rental", "vacation rental", "lodge", "lodging", "hostel", "youth hostel", "caravan park", "rv park", "bed & breakfast", "apartment", "self-catering accommodation", "student housing center", "apartment building", "holiday home", "cottage", "guest house", "resort hotel"],
+    "liquor": ["liquor store", "bottle shop", "beer store", "wine store", "liquor wholesaler"],
+    "retail_substrings": ["store", "shop", "supplier", "wholesaler", "service", "manufacturer", "contractor"],
+    "hospitality_substrings": ["restaurant", "cafe", "coffee", "bistro", "bar", "pub", "club", "venue", "hotel", "inn", "brewery", "distillery", "winery", "takeaway", "takeout", "food", "diner", "steak house", "tavern", "caterer", "function room", "banquet", "karaoke", "night club", "kiosk"],
+    "food_substrings": ["restaurant", "bistro", "cafe", "coffee", "takeout", "takeaway", "diner", "food", "kiosk", "deli", "steak house"]
+  },
+  "rules": [
+    {"name": "permanently_closed", "bucket": "EXCLUDE", "when": {"permanently_closed": true}},
+    {"name": "bar_category_but_primary_liquor_motel_wedding", "bucket": "REVIEW", "when": {"categories_any": "@pub_bar", "primary_in": "@primary_review_even_with_bar"}},
+    {"name": "pub_bar_category", "bucket": "KEEP", "when": {"categories_any": "@pub_bar"}},
+
+    {"name": "licensed_club_bowls_rsl", "bucket": "KEEP", "when": {"categories_any": "@bowls_rsl_categories"}},
+    {"name": "not_a_venue", "bucket": "EXCLUDE", "when": {"name_regex": "bowling club|bowls club|\\bbowls\\b|\\brsl\\b", "any": [{"categories_subset_of": ["bus stop"]}, {"categories_any": ["recycling center", "bottle & can redemption center"]}]}},
+    {"name": "rsl_sub_branch_or_org", "bucket": "REVIEW", "when": {"name_regex": "bowling club|bowls club|\\bbowls\\b|\\brsl\\b", "any": [{"name_regex": "sub.?branch"}, {"categories_subset_of": "@non_venue_org"}]}},
+    {"name": "non_licensed_club_or_supply", "bucket": "EXCLUDE", "when": {"name_regex": "bowling club|bowls club|\\bbowls\\b|\\brsl\\b", "categories_all_contain": "@retail_substrings"}},
+    {"name": "licensed_club_bowls_rsl", "bucket": "KEEP", "when": {"name_regex": "bowling club|bowls club|\\bbowls\\b|\\brsl\\b", "any": [
+      {"categories_contains_any": {"substrings": "@bar_food_category_substrings", "ignore": "@not_bar"}},
+      {"tags_any": "@bar_food_tags"}, {"alcohol_offerings": true}, {"categories_any": "@club_categories"}]}},
+    {"name": "ambiguous_bowls_rsl", "bucket": "REVIEW", "when": {"name_regex": "bowling club|bowls club|\\bbowls\\b|\\brsl\\b"}},
+
+    {"name": "surf_club_with_bar_food", "bucket": "KEEP", "when": {
+      "any": [{"categories_any": ["surf lifesaving club"]}, {"name_regex": "surf life ?saving club|\\bslsc\\b|surf club"}],
+      "not": {"name_regex": "nippers|junior"},
+      "any_2": [{"categories_contains_any": {"substrings": "@bar_food_category_substrings", "ignore": "@not_bar"}}, {"tags_any": "@bar_food_tags"}]}},
+    {"name": "surf_club_no_bar_food_evidence", "bucket": "REVIEW", "when": {
+      "any": [{"categories_any": ["surf lifesaving club"]}, {"name_regex": "surf life ?saving club|\\bslsc\\b|surf club"}],
+      "not": {"name_regex": "nippers|junior"}}},
+
+    {"name": "licensed_social_club_with_evidence", "bucket": "KEEP", "when": {"categories_any": "@club_categories",
+      "not": {"categories_all_contain": "@retail_substrings"},
+      "any": [{"categories_contains_any": {"substrings": "@bar_food_category_substrings", "ignore": "@not_bar"}}, {"tags_any": "@bar_food_tags"}, {"alcohol_offerings": true}]}},
+
+    {"name": "hotel_only_publike", "bucket": "REVIEW", "when": {"categories_any": ["hotel"], "any": [{"name_regex": "(hotel|tavern)\\s*$"}, {"tags_any": "@publike_tags"}]}},
+    {"name": "liquor_store_no_bar", "bucket": "EXCLUDE", "when": {"categories_any": "@liquor"}},
+    {"name": "accommodation", "bucket": "EXCLUDE", "when": {"categories_any": "@accommodation"}},
+    {"name": "hotel_accommodation_no_pub_signals", "bucket": "EXCLUDE", "when": {"categories_any": ["hotel"], "tags_any": "@accommodation_tags"}},
+    {"name": "hotel_ambiguous", "bucket": "REVIEW", "when": {"categories_any": ["hotel"]}},
+    {"name": "non_licensed_club", "bucket": "EXCLUDE", "when": {"any": [{"categories_any": "@club_categories"}, {"name_regex": "nippers"}]}},
+    {"name": "near_bar_category", "bucket": "REVIEW", "when": {"categories_any": "@near_bar"}},
+    {"name": "not_hospitality", "bucket": "EXCLUDE", "when": {"not": {"categories_contains_any": {"substrings": "@hospitality_substrings", "ignore": "@not_bar"}}}},
+    {"name": "pub_like_name_food_category", "bucket": "REVIEW", "when": {"name_regex": "\\b(tavern|hotel|pub|inn)\\b"}},
+
+    {"name": "club_bistro_separate_listing", "bucket": "REVIEW", "when": {
+      "any": [{"alcohol_offerings": true}, {"tags_any": "@alcohol_tags"}],
+      "categories_contains_any": {"substrings": "@food_substrings"},
+      "not": {"categories_any": ["comedy club"]},
+      "any_2": [{"near_category": {"categories": "@club_bistro_targets", "metres": 60, "same_street": true}},
+                {"name_regex": "\\bclub\\b|golf|fairway|bowl"}, {"address_regex": "\\bclub\\b|golf|bowl"}]}},
+    {"name": "restaurant_cafe_alcohol_and_outdoor", "bucket": "KEEP", "when": {"any": [{"alcohol_offerings": true}, {"tags_any": "@alcohol_tags"}], "outdoor_evidence": true}},
+    {"name": "restaurant_cafe_alcohol_no_outdoor", "bucket": "REVIEW", "when": {"any": [{"alcohol_offerings": true}, {"tags_any": "@alcohol_tags"}]}},
+    {"name": "food_venue_no_alcohol_evidence", "bucket": "EXCLUDE", "when": {}}
+  ],
+  "overrides": {
+      "ChIJn5hTEf0ic2sRBGVlzz6lbqg": {
+          "bucket": "KEEP",
+          "rule": "manual_approve_2026_11",
+          "note": "Belmont Hotel, 483 Pacific Hwy, Belmont NSW 2280"
+      },
+      "ChIJSTKqIy8-c2sRMv-_oEvHeJk": {
+          "bucket": "KEEP",
+          "rule": "manual_approve_2026_11",
+          "note": "Hotel Jesmond, 182 Newcastle Rd, Jesmond NSW 2299"
+      },
+      "ChIJH-_ON9sVc2sRIeWiF_4dTa8": {
+          "bucket": "KEEP",
+          "rule": "manual_approve_2026_11",
+          "note": "Islington Barracks Hotel, 139 Maitland Rd, Islington NSW 2296"
+      },
+      "ChIJo3jNmlMUc2sRquPp4zAqBKY": {
+          "bucket": "KEEP",
+          "rule": "manual_approve_2026_11",
+          "note": "Wickham Park Hotel, 61 Maitland Rd, Islington NSW 2296"
+      },
+      "ChIJeSbkqoUVc2sRDautoTytX44": {
+          "bucket": "KEEP",
+          "rule": "manual_approve_2026_11",
+          "note": "Marquis O'Lorne Hotel Lambton, 46 Dickson St, Lambton NSW 2299"
+      },
+      "ChIJO7mRTqw9c2sRQmvlJnsW2Kw": {
+          "bucket": "KEEP",
+          "rule": "manual_approve_2026_11",
+          "note": "Pub, Golden Eagle Hotel, Pacific Hwy, Gateshead NSW 2306"
+      },
+      "ChIJzSBUMs8Vc2sR7zfyNkW5uHk": {
+          "bucket": "KEEP",
+          "rule": "manual_approve_2026_11",
+          "note": "Bernie's Bar, 410 King St, Newcastle West NSW 2300"
+      },
+      "ChIJxwsdGkMUc2sRRJOEPSpQ20U": {
+          "bucket": "KEEP",
+          "rule": "manual_approve_2026_11",
+          "note": "Kingstown Bar, Union St, Newcastle West NSW 2302"
+      },
+      "ChIJu65DYQAVc2sReR8cZfwqHL4": {
+          "bucket": "KEEP",
+          "rule": "manual_approve_2026_11",
+          "note": "The Junction Tavern, 204 Corlette St, The Junction NSW 2291"
+      },
+      "ChIJmaLsPvoVc2sRAzmI9hwd63w": {
+          "bucket": "EXCLUDE",
+          "rule": "manual_exclude_2026_11",
+          "note": "Best Western Blackbutt Inn, 80 Orchardtown Rd, New Lambton NSW 2305"
+      },
+      "ChIJOacd49Ujc2sRwF7E0eT5O0U": {
+          "bucket": "EXCLUDE",
+          "rule": "manual_exclude_2026_11",
+          "note": "Ida’s Studio, 20 Pacific Hwy, Blacksmiths NSW 2281"
+      },
+      "ChIJ4VlxyA8Vc2sRJOAN0Xe2hLk": {
+          "bucket": "EXCLUDE",
+          "rule": "manual_exclude_2026_11",
+          "note": "City of Newcastle RSL Sub-Branch, 48 Baker St, Mayfield NSW 2304"
+      },
+      "ChIJv6ZFMII_c2sRQYnxlicujGY": {
+          "bucket": "EXCLUDE",
+          "rule": "manual_exclude_2026_11",
+          "note": "Shortland RSL (sub-branch), 3 Conmurra Cct, Shortland NSW 2307"
+      },
+      "ChIJPUeIVaMkc2sR64RE_Vy91WM": {
+          "bucket": "EXCLUDE",
+          "rule": "manual_exclude_2026_11",
+          "note": "Toronto RSL Sub-branch, 48 The Boulevarde, Toronto NSW 2283"
+      },
+      "ChIJ0_nCPk8-c2sRWRnZA2GzNlE": {
+          "bucket": "EXCLUDE",
+          "rule": "manual_exclude_2026_11",
+          "note": "Wallsend RSL Sub Branch, 15 Tyrrell St, Wallsend NSW 2287"
+      },
+      "ChIJY2_3HE0Uc2sR2kPb-q8yVXQ": {
+          "bucket": "EXCLUDE",
+          "rule": "manual_exclude_2026_11",
+          "note": "Woodeys Hamilton Hotel, 71 Tudor St, Hamilton NSW 2303"
+      },
+      "ChIJuZMppI8_c2sRMGN30BSORhU": {
+          "bucket": "EXCLUDE",
+          "rule": "manual_exclude_2026_11",
+          "note": "Terminus Hotel, 77 Cowper St, Wallsend NSW 2287"
+      }
+  }
+}
