@@ -77,3 +77,7 @@ Changes agreed and applied (same scrape, re-run of the loader):
 Rows changed: 2 venue_details, 1 new attribute row, and 9 venue_enrichment rows with their `_sunny` rule label refreshed. No bucket changed. Dublin and London are unchanged.
 
 Not in the scrape: **The Beaches** (Merewether). Add it with the club re-run.
+- **Club Macquarie (Argenton) and Club Catalina RMBC (Rathmines)** were approved by hand as passing the drinks test (`presume_alcohol_place_ids`).
+  - Club Catalina is now `confirmed`, because it has outdoor tags.
+  - Club Macquarie stays unconfirmed until it has outdoor evidence.
+- **The Beaches** is a pub (not a club). Include it in the club re-run with pub terms.

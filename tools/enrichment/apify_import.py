@@ -371,6 +371,10 @@ def presumptions(cfg, recs):
     in the input, so it works for any market.
     """
     out = {}
+    # Clubs approved by hand as passing the drinks test (still need outdoor evidence).
+    for pid in (cfg.get("presume_alcohol_place_ids") or {}):
+        if pid in recs:
+            out[pid] = "manual_approve_drinks"
     if cfg.get("presume_alcohol_club_suburb"):
         suburbs = {(r.get("city") or "").strip().lower() for r in recs.values() if r.get("city")}
         for pid, r in recs.items():

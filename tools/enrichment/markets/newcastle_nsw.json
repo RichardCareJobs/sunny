@@ -7,6 +7,10 @@
   "excluded_qualification_status": "rejected_not_eligible",
   "_presume_alcohol_club_suburb": "A venue named exactly 'Club <suburb>' (e.g. Club Charlestown) is the usual branding of a licensed RSL/bowls club, so it passes the drinks test for qualification. It still needs outdoor evidence; serves_* stay as Google reported them.",
   "presume_alcohol_club_suburb": true,
+  "presume_alcohol_place_ids": {
+    "ChIJ7SxTZRM8c2sRowwDt49m_Jk": "Club Macquarie, 458 Lake Rd, Argenton (approved 30 Nov 2026)",
+    "ChIJkxXFzGIkc2sRRcnCCqWIDW8": "Club Catalina RMBC, 1 Stilling St, Rathmines (approved 30 Nov 2026)"
+  },
   "_editorial": "Sunny's own knowledge, written as venue_attributes source 'editorial' (never confused with Google's data) and never overwritten by later scrapes.",
   "editorial": {
     "ChIJBadj6lcVc2sRb3XNgQspFwc": {"outdoor_seating": true, "note": "Shout Brewing, Islington: now has outdoor seating (advised by Sunny, 30 Nov 2026)"}
