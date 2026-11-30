@@ -11,10 +11,11 @@ Input records: 819; unique placeId: 774
 | Bucket | Rule | n |
 |---|---|---|
 | EXCLUDE | accommodation | 40 |
-| EXCLUDE | food_venue_no_alcohol_evidence | 114 |
+| EXCLUDE | food_venue_no_alcohol_evidence | 112 |
 | EXCLUDE | hotel_accommodation_no_pub_signals | 6 |
 | EXCLUDE | liquor_store_no_bar | 9 |
 | EXCLUDE | manual_exclude_2026_11 | 8 |
+| EXCLUDE | night_club | 2 |
 | EXCLUDE | non_licensed_club | 8 |
 | EXCLUDE | non_licensed_club_or_supply | 1 |
 | EXCLUDE | not_a_venue | 8 |
@@ -500,7 +501,6 @@ Input records: 819; unique placeId: 774
 | Jimmy's at the Esplanade | food_venue_no_alcohol_evidence | Coffee shop; Cafe | Warners Bay | Google tags 2 |
 | Ka-fey cafe | food_venue_no_alcohol_evidence | Cafe; Breakfast restaurant; Coffee store | Newcastle | Google tags 4 |
 | Kenny's Pie Bar | food_venue_no_alcohol_evidence | Pie shop; Takeout Restaurant; Sandwich shop | New Lambton | — |
-| King Street | food_venue_no_alcohol_evidence | Live music venue; Night club | Newcastle West | tags 5 |
 | Kumache Kitchen | food_venue_no_alcohol_evidence | Catering food and drink supplier | Callaghan | — |
 | Lambton Lunchbox | food_venue_no_alcohol_evidence | Takeout Restaurant | Lambton | — |
 | Lane Espresso Bar | food_venue_no_alcohol_evidence | Coffee store | Adamstown | — |
@@ -553,7 +553,6 @@ Input records: 819; unique placeId: 774
 | The Baker's Den Bakery Cafe | food_venue_no_alcohol_evidence | Cafe; Breakfast restaurant; Coffee shop | Blacksmiths | Google tags 4 |
 | The Bondwood Cafe | food_venue_no_alcohol_evidence | Cafe | Adamstown | Google |
 | The George Espresso Bar | food_venue_no_alcohol_evidence | Cafe; Espresso bar | Georgetown | Google tags 3 |
-| The Islington Barracks | food_venue_no_alcohol_evidence | Inn; Night club | Islington | — |
 | The Kiosk Newcastle Beach | food_venue_no_alcohol_evidence | Coffee shop; Breakfast restaurant; Cafe | Newcastle | Google tags 3 |
 | The Landing Stockton | food_venue_no_alcohol_evidence | Cafe | Stockton | Google |
 | The Letter Q | food_venue_no_alcohol_evidence | Cafe; Breakfast restaurant; Coffee shop | Kotara | Google |
@@ -594,6 +593,8 @@ Input records: 819; unique placeId: 774
 | Toronto RSL Sub-branch | manual_exclude_2026_11 | Association / Organization | Toronto | — |
 | Wallsend RSL Sub Branch | manual_exclude_2026_11 | Association / Organization | Wallsend | — |
 | Woodeys Hamilton Hotel | manual_exclude_2026_11 | Hotel | Hamilton | — |
+| King Street | night_club | Live music venue; Night club | Newcastle West | tags 5 |
+| The Islington Barracks | night_club | Inn; Night club | Islington | — |
 | Bar Beach All Sports | non_licensed_club | Sports club; Service establishment |  | — |
 | Belmont Bay Ladies Probus Club | non_licensed_club | Social club | Swansea | — |
 | NFA Futsal Cup | non_licensed_club | Sports club; Service establishment |  | — |

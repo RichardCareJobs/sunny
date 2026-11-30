@@ -5,6 +5,12 @@
   "country_codes": ["AU"],
   "bbox": [-33.2, 151.5, -32.8, 151.85],
   "excluded_qualification_status": "rejected_not_eligible",
+  "_presume_alcohol_club_suburb": "A venue named exactly 'Club <suburb>' (e.g. Club Charlestown) is the usual branding of a licensed RSL/bowls club, so it passes the drinks test for qualification. It still needs outdoor evidence; serves_* stay as Google reported them.",
+  "presume_alcohol_club_suburb": true,
+  "_editorial": "Sunny's own knowledge, written as venue_attributes source 'editorial' (never confused with Google's data) and never overwritten by later scrapes.",
+  "editorial": {
+    "ChIJBadj6lcVc2sRb3XNgQspFwc": {"outdoor_seating": true, "note": "Shout Brewing, Islington: now has outdoor seating (advised by Sunny, 30 Nov 2026)"}
+  },
   "lists": {
     "pub_bar": ["pub", "bar", "cocktail bar", "wine bar", "brewery", "brewpub", "beer garden", "sports bar", "gastropub", "tavern"],
     "near_bar": ["live music bar", "bar & grill", "karaoke bar", "irish pub", "hotel bar", "beer hall", "lounge bar", "taproom", "gay bar"],
@@ -29,6 +35,7 @@
     {"name": "permanently_closed", "bucket": "EXCLUDE", "when": {"permanently_closed": true}},
     {"name": "bar_category_but_primary_liquor_motel_wedding", "bucket": "REVIEW", "when": {"categories_any": "@pub_bar", "primary_in": "@primary_review_even_with_bar"}},
     {"name": "pub_bar_category", "bucket": "KEEP", "when": {"categories_any": "@pub_bar"}},
+    {"name": "night_club", "bucket": "EXCLUDE", "when": {"categories_any": ["night club", "disco club", "dance club"]}, "_comment": "Agreed 30 Nov 2026: night clubs are out (night-time only, rarely outdoor). A bar that also lists Night club is kept by the rule above."},
 
     {"name": "licensed_club_bowls_rsl", "bucket": "KEEP", "when": {"categories_any": "@bowls_rsl_categories"}},
     {"name": "not_a_venue", "bucket": "EXCLUDE", "when": {"name_regex": "bowling club|bowls club|\\bbowls\\b|\\brsl\\b", "any": [{"categories_subset_of": ["bus stop"]}, {"categories_any": ["recycling center", "bottle & can redemption center"]}]}},

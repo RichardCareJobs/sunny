@@ -151,8 +151,15 @@ def outdoor_tags(r):
     return tags, sum(t["capped"] for t in tags)
 
 
-def derive(r, classification):
-    """Everything Sunny derives from one scraped record."""
+def derive(r, classification, presume_alcohol=None, editorial=None):
+    """Everything Sunny derives from one scraped record.
+
+    presume_alcohol: name of a market presumption that counts as passing the drinks
+      test for qualification (serves_* stay as Google reported them).
+    editorial: Sunny's own knowledge for this venue, e.g. {"outdoor_seating": True};
+      written as an 'editorial' attribute, never mixed up with Google's.
+    """
+    editorial = editorial or {}
     tags, score = outdoor_tags(r)
     gos = google_outdoor(r)
     d = {
@@ -166,16 +173,20 @@ def derive(r, classification):
     }
     if classification != "pub":
         return d
-    outdoor = True if (gos or score > 0) else None   # never False: missing = unknown
+    ed_outdoor = editorial.get("outdoor_seating") is True
+    outdoor = True if (gos or score > 0 or ed_outdoor) else None   # never False: missing = unknown
     det = {"outdoor_seating": outdoor}
     for col, key in SERVES_MAP.items():
         det[col] = True if offering(r, key) else None
-    alcohol = any(det[c] for c in SERVES_MAP)
+    alcohol = any(det[c] for c in SERVES_MAP) or bool(presume_alcohol)
     # Same rule as qualifyVenueFromEnrichment() in app.js, which never sees false here.
     det["qualification_status"] = "confirmed" if (outdoor and alcohol) else "unknown_after_enrichment"
     d["details"] = det
     attrs = []
-    if gos and score > 0:
+    if ed_outdoor:
+        # Sunny's own knowledge outranks the scrape; keep the scrape's score as evidence.
+        attrs.append(("outdoor_seating", "confirmed", "editorial", score))
+    elif gos and score > 0:
         attrs.append(("outdoor_seating", "confirmed", "google_attribute", score))
     elif gos:
         attrs.append(("outdoor_seating", "candidate", "google_attribute", score))
@@ -352,6 +363,23 @@ def run_classify(cfg, recs):
     return {pid: classify(r, cfg, ctx) for pid, r in recs.items()}
 
 
+def presumptions(cfg, recs):
+    """place_id -> name of the drinks-test presumption that applies, per market config.
+
+    club_suburb_name: a venue named exactly "Club <suburb>" (e.g. Club Charlestown),
+    the usual branding of a licensed RSL/bowls club. The suburb list is every `city`
+    in the input, so it works for any market.
+    """
+    out = {}
+    if cfg.get("presume_alcohol_club_suburb"):
+        suburbs = {(r.get("city") or "").strip().lower() for r in recs.values() if r.get("city")}
+        for pid, r in recs.items():
+            mm = re.match(r"^club\s+(.+?)\s*$", (r.get("title") or "").strip().lower())
+            if mm and mm.group(1) in suburbs:
+                out[pid] = "club_suburb_name"
+    return out
+
+
 # ---------------------------------------------------------------------------
 # Supabase REST (service key; never used from the browser)
 # ---------------------------------------------------------------------------
@@ -401,17 +429,33 @@ class Rest:
 EPOCH = "1970-01-01T00:00:00+00:00"
 
 
+def same_instant(a, b):
+    """True when two ISO timestamps ('...Z' from Apify, '+00:00' from Postgres) match."""
+    try:
+        p = lambda s: dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+        return abs((p(a) - p(b)).total_seconds()) < 0.001
+    except (TypeError, ValueError):
+        return a == b
+
+
 def build_plan(cfg, recs, terms, out, existing_details, existing_attrs):
     """Rows to write, without touching anything an existing row already owns."""
     excluded_q = cfg["excluded_qualification_status"]
+    presumed = presumptions(cfg, recs)
+    editorial_all = cfg.get("editorial") or {}
     new_details, patches, enrich, attrs, skipped_attrs = [], [], [], [], []
     for pid, r in recs.items():
         bucket, rule = out[pid]
         cls = BUCKET_TO_CLASSIFICATION[bucket]
-        d = derive(r, cls)
+        ed = {k: v for k, v in (editorial_all.get(pid) or {}).items() if k != "note"}
+        d = derive(r, cls, presume_alcohol=presumed.get(pid), editorial=ed)
         raw = dict(r)
         raw["_sunny"] = {"market": cfg["name"], "bucket": bucket, "rule": rule,
                          "search_strings": terms.get(pid, []), "loader_version": LOADER_VERSION}
+        if presumed.get(pid):
+            raw["_sunny"]["alcohol_presumed"] = presumed[pid]
+        if ed:
+            raw["_sunny"]["editorial"] = editorial_all[pid]
         enrich.append({
             "place_id": pid, "source": SOURCE, "scraped_at": r["scrapedAt"], "raw": raw,
             "popular_times": d["popular_times"], "outdoor_evidence_score": d["outdoor_evidence_score"],
@@ -441,13 +485,19 @@ def build_plan(cfg, recs, terms, out, existing_details, existing_attrs):
                     continue
                 cur = ex.get(k)
                 if k == "qualification_status":
-                    # Don't overrule a Places API verdict or an earlier confirmation.
-                    if cur not in (None, "", "unknown_after_enrichment"):
+                    # Don't overrule a Places API verdict or a confirmation from elsewhere.
+                    # Values this loader set itself (unknown, or the market's excluded
+                    # status on an Apify-enriched row) may be updated by a re-run.
+                    ours = cur in (None, "", "unknown_after_enrichment") or (
+                        cur in (excluded_q, "confirmed") and ex.get("enrichment_source") == SOURCE)
+                    if not ours:
                         continue
                 elif k in ("outdoor_seating",) + tuple(SERVES_MAP):
                     if cur is not None:          # keep Google's own answer, incl. false
                         continue
                 elif k == "city" and cur:
+                    continue
+                elif k == "last_enriched_at" and cur and same_instant(cur, v):
                     continue
                 if cur != v:
                     patch[k] = v
@@ -455,7 +505,10 @@ def build_plan(cfg, recs, terms, out, existing_details, existing_attrs):
                 patches.append({"place_id": pid, **patch})
         for a in d["attributes"]:
             cur = existing_attrs.get((pid, a["attribute"]))
-            if cur and (cur["source"] in ("user", "editorial") or cur["confirm_count"] or cur["reject_count"]):
+            # Never overwrite user/editorial rows or rows with votes (unless this run
+            # is itself writing the editorial value from the market config).
+            if cur and ((cur["source"] in ("user", "editorial") and a["source"] != "editorial")
+                        or cur["confirm_count"] or cur["reject_count"]):
                 skipped_attrs.append((pid, a["attribute"], cur["source"]))
                 continue
             attrs.append({"place_id": pid, **a})
@@ -612,14 +665,37 @@ def cmd_write(a):
         "venue_details", "place_id,name,city,qualification_status,outdoor_seating,serves_beer,serves_wine,"
                          "serves_cocktails,last_enriched_at,enrichment_source,fetched_at", ids)}
     ex_attr = {(x["place_id"], x["attribute"]): x for x in rest.select_in("venue_attributes", "*", ids)}
-    ex_enr = {(x["place_id"], x["scraped_at"][:19]) for x in rest.select_in("venue_enrichment", "place_id,scraped_at", ids)}
+    ex_enr = {(x["place_id"], x["scraped_at"][:19]): x for x in
+              rest.select_in("venue_enrichment", "place_id,scraped_at,classification,raw->_sunny", ids)}
     new_details, patches, enrich, attrs, skipped = build_plan(cfg, recs, terms, out, ex_det, ex_attr)
     enrich_new = [e for e in enrich if (e["place_id"], e["scraped_at"][:19]) not in ex_enr]
+    # Re-runs refresh this market's own rows for the same scrape (rules/editorial may
+    # have changed). Rows written by anything else are never touched.
+    enrich_upd = []
+    for e in enrich:
+        old = ex_enr.get((e["place_id"], e["scraped_at"][:19]))
+        if old is None:
+            continue
+        if (old.get("_sunny") or {}).get("market") != cfg["name"]:
+            sys.exit(f"{e['place_id']} has a venue_enrichment row from another loader; refusing to overwrite.")
+        if old["classification"] == "pub" and e["classification"] != "pub":
+            sys.exit(f"{recs[e['place_id']].get('title')} would drop from pub to {e['classification']}; "
+                     "that needs its outdoor/attribute rows unwound by hand. Nothing written.")
+        if old["classification"] != e["classification"] or old.get("_sunny") != e["raw"]["_sunny"]:
+            enrich_upd.append(e)
     print(f"Market {cfg['name']}: {total} input records, {len(recs)} unique")
     print("Buckets:", dict(collections.Counter(b for b, _ in out.values())))
     print(f"venue_details: {len(new_details)} new seed rows (fetched_at epoch), {len(patches)} existing rows patched "
           f"(enrichment-owned columns only), {len(ex_det)} already present")
-    print(f"venue_enrichment: {len(enrich_new)} new rows ({len(enrich) - len(enrich_new)} already imported)")
+    print(f"venue_enrichment: {len(enrich_new)} new rows, {len(enrich_upd)} refreshed "
+          f"({len(enrich) - len(enrich_new) - len(enrich_upd)} unchanged)")
+    for e in enrich_upd:
+        print(f"   refresh: {recs[e['place_id']].get('title')} -> {e['classification']} / {e['raw']['_sunny']['rule']}"
+              + (f" / alcohol presumed ({e['raw']['_sunny']['alcohol_presumed']})" if e['raw']['_sunny'].get('alcohol_presumed') else "")
+              + (" / editorial" if e['raw']['_sunny'].get('editorial') else ""))
+    for p in patches:
+        print(f"   patch venue_details: {recs[p['place_id']].get('title')}: "
+              f"{ {k: v for k, v in p.items() if k not in ('place_id', 'city', 'last_enriched_at', 'enrichment_source')} }")
     print(f"venue_attributes: {len(attrs)} upserts, {len(skipped)} skipped (user/editorial/voted)")
     if not a.execute:
         print("Dry run: nothing written. Re-run with --execute to write.")
@@ -629,8 +705,10 @@ def cmd_write(a):
         pid = p.pop("place_id")
         rest.req("PATCH", f"/venue_details?place_id=eq.{urllib.parse.quote(pid)}", p, prefer="return=minimal")
     n2 = post_batches(rest, "venue_enrichment", enrich_new, "place_id,source,scraped_at", "ignore-duplicates", 25)
+    post_batches(rest, "venue_enrichment", enrich_upd, "place_id,source,scraped_at", "merge-duplicates", 25)
     n3 = post_batches(rest, "venue_attributes", attrs, "place_id,attribute", "merge-duplicates", 500)
-    print(f"Written: venue_details +{n1} (patched {len(patches)}), venue_enrichment +{n2}, venue_attributes {n3} upserted")
+    print(f"Written: venue_details +{n1} (patched {len(patches)}), venue_enrichment +{n2} "
+          f"(refreshed {len(enrich_upd)}), venue_attributes {n3} upserted")
 
 
 def main(argv=None):

@@ -117,6 +117,34 @@ class Plan(unittest.TestCase):
         self.assertNotIn("outdoor_seating", by["k"])     # unknown stays null
         self.assertEqual(by["e"]["qualification_status"], "rejected_not_eligible")
 
+    def test_club_suburb_passes_drinks_test_but_still_needs_outdoor(self):
+        cfg = m.load_market("newcastle_nsw")
+        rs = {"a": rec("a", "Club Charlestown", cats=("Bowling club",), tags=[("courtyard", 4)], city="Charlestown"),
+              "b": rec("b", "Club Redhead", cats=("Lawn bowls club",), city="Redhead"),
+              "c": rec("c", "Club Catalina RMBC", cats=("Lawn bowls club",), tags=[("courtyard", 4)], city="Rathmines")}
+        self.assertEqual(m.presumptions(cfg, rs), {"a": "club_suburb_name", "b": "club_suburb_name"})
+        new, *_ = m.build_plan(cfg, rs, {}, {k: ("KEEP", "r") for k in rs}, {}, {})
+        by = {n["place_id"]: n for n in new}
+        self.assertEqual(by["a"]["qualification_status"], "confirmed")
+        self.assertNotIn("serves_beer", by["a"])                      # Google's data not invented
+        self.assertEqual(by["b"]["qualification_status"], "unknown_after_enrichment")  # no outdoor evidence
+        self.assertEqual(by["c"]["qualification_status"], "unknown_after_enrichment")  # not "Club <suburb>"
+
+    def test_night_club_excluded_unless_bar(self):
+        cfg = m.load_market("newcastle_nsw")
+        cfg["overrides"] = {}
+        out = m.run_classify(cfg, {"a": rec("a", "King Street", cats=("Live music venue", "Night club")),
+                                   "b": rec("b", "The Underground", cats=("Bar", "Night club"))})
+        self.assertEqual(out["a"], ("EXCLUDE", "night_club"))
+        self.assertEqual(out["b"], ("KEEP", "pub_bar_category"))
+
+    def test_editorial_outdoor(self):
+        d = m.derive(rec(cats=("Brewery",), info=BEER), "pub", editorial={"outdoor_seating": True})
+        self.assertTrue(d["details"]["outdoor_seating"])
+        self.assertEqual(d["details"]["qualification_status"], "confirmed")
+        self.assertEqual([(a["attribute"], a["status"], a["source"]) for a in d["attributes"]],
+                         [("outdoor_seating", "confirmed", "editorial")])
+
     def test_historical_markets_not_writable(self):
         for name in ("dublin", "london"):
             self.assertFalse(m.load_market(name).get("write_enabled"))

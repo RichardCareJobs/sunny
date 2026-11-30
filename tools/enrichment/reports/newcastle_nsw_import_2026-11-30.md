@@ -47,3 +47,33 @@ That is 819 records, or **774 unique `placeId`s**. 45 venues appeared under more
   - Western and northern fringe: Fletcher, Cameron Park, Maryland, Minmi, Elermore Vale, North Lambton.
   - Eastern Lake Macquarie shore: Blacksmiths, Pelican, Valentine, Windale; Swansea and Redhead are also low.
   - Belmont North and Floraville: none.
+
+## Spot check and follow-up changes (30 Nov 2026)
+Ten venues were checked end to end:
+- The Islington Barracks
+- Shout Brewing
+- Club Charlestown
+- The Prince of Merewether
+- The Beaches
+- The Lot
+- The Maryville Tavern
+- Bar Beach Bowling Club
+- The Lucky Hotel
+- Lambton Park Hotel
+
+Each was traced through venue_details, venue_enrichment and venue_attributes, then the app's own search query and `SearchCore.isListedVenueRow`. Map pins and card labels come from live Google calls, so they were not exercised.
+
+Changes agreed and applied (same scrape, re-run of the loader):
+- **Night clubs are out.** A new explicit `night_club` rule covers them; a bar that also lists Night club is still kept. This affects:
+  - "The Islington Barracks" (Inn; Night club): stays excluded. Its "Islington Barracks Hotel" listing at the same address is the one kept.
+  - King Street: stays excluded.
+- **"Club &lt;suburb&gt;" passes the drinks test.** Six venues match: Club Stockton, Club Charlestown, Club Redhead, Club Kotara, Club Lambton and Club Merewether. They still need outdoor evidence, and `serves_*` stays as Google reported it.
+  - Club Charlestown is now `confirmed`, because it has outdoor tags.
+  - The other five have no outdoor evidence, so they're unchanged.
+- **Shout Brewing has outdoor seating (editorial).**
+  - `venue_attributes.outdoor_seating` is now `confirmed` with source `editorial`.
+  - `outdoor_seating` is true and qualification is `confirmed`.
+
+Rows changed: 2 venue_details, 1 new attribute row, and 9 venue_enrichment rows with their `_sunny` rule label refreshed. No bucket changed. Dublin and London are unchanged.
+
+Not in the scrape: **The Beaches** (Merewether). Add it with the club re-run.
